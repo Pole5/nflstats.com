@@ -35,18 +35,19 @@ const Engine = {
     };
     return this.queue = this.queue.catch(() => {}).then(job);
   },
-  // Full-strength look at one position. Resolves to {cp or mate, pv}, scored for the side to move.
+  // Full-strength look at one position. Resolves to {cp or mate, pv, next}, scored for the side to move.
+  // next is the second-best move, which shows whether the best one was the only good choice.
   study(moves) {
     const job = async () => {
       await this.start();
       return new Promise(done => {
-        let best = {cp: 0, pv: []};
+        const found = {};
         this.onLine = l => {
-          const m = l.match(/ score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (.+)$/);
-          if (m) best = {[m[1]]: +m[2], pv: m[3].split(' ').slice(0, 8)};
-          if (l.startsWith('bestmove')) { this.onLine = null; done(best); }
+          const m = l.match(/ multipv (\d) score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (.+)$/);
+          if (m) found[m[1]] = {[m[2]]: +m[3], pv: m[4].split(' ').slice(0, m[1] === '1' ? 8 : 1)};
+          if (l.startsWith('bestmove')) { this.onLine = null; done({...(found[1] || {cp: 0, pv: []}), next: found[2] || null}); }
         };
-        ['setoption name UCI_LimitStrength value false', 'setoption name MultiPV value 1', `position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`, 'go depth 15 movetime 600'].forEach(c => this.worker.postMessage(c));
+        ['setoption name UCI_LimitStrength value false', 'setoption name MultiPV value 2', `position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`, 'go depth 15 movetime 700'].forEach(c => this.worker.postMessage(c));
       });
     };
     return this.queue = this.queue.catch(() => {}).then(job);

@@ -69,8 +69,11 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rose);curso
 .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--rose);transition:width .2s}
 .eval{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:600;font-size:15px}.eval div{height:14px;background:#2a1013;border:1px solid var(--line);border-radius:7px;overflow:hidden}.eval i{display:block;height:100%;background:#fff3d6}
 .verdict{display:inline-block;padding:2px 10px;border-radius:4px;font-weight:700;font-size:15px;background:var(--tint)}
+.verdict.Brilliant,.moves .Brilliant::after{background:#0b7a75;color:#fff}.verdict.Great,.moves .Great::after{background:#0f62c4;color:#fff}
+a.verdict{text-decoration:none}a.verdict:hover{text-decoration:underline}
+.kinds{display:flex;flex-wrap:wrap;gap:8px}.kinds a{color:inherit;text-decoration:none;padding:9px 14px;border:2px solid var(--line);border-radius:6px;font-weight:600}.kinds a:hover{border-color:var(--blue)}.kinds a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .verdict.Inaccuracy,.moves .Inaccuracy::after{background:#f3c969;color:#3a0d15}.verdict.Mistake,.moves .Mistake::after{background:#e07b39;color:#2a1013}.verdict.Blunder,.moves .Blunder::after{background:#b3141f;color:#fff}
-.moves .Inaccuracy::after,.moves .Mistake::after,.moves .Blunder::after{content:"?!";margin-left:4px;padding:0 4px;border-radius:3px;font-size:13px}.moves .Mistake::after{content:"?"}.moves .Blunder::after{content:"??"}
+.moves .Inaccuracy::after,.moves .Mistake::after,.moves .Blunder::after,.moves .Brilliant::after,.moves .Great::after{content:"?!";margin-left:4px;padding:0 4px;border-radius:3px;font-size:13px}.moves .Brilliant::after{content:"!!"}.moves .Great::after{content:"!"}.moves .Mistake::after{content:"?"}.moves .Blunder::after{content:"??"}
 .score{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 24px}.score strong{display:block;font:800 44px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
 .explain{display:grid;gap:14px}.explain h3{font-size:24px;margin-bottom:4px}
 .task{font-size:20px;line-height:1.4}

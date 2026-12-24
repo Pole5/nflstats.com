@@ -341,6 +341,7 @@ function review() {
     <p class="cc-note" role="status"></p><div class="rows cc-list"></div><div class="row"><button class="btn older" type="button" hidden>Show older games</button></div></div></section>
   <section class="band"><div class="side" style="max-width:760px">
     <h2>Or paste your moves</h2>
+    <p class="soft small"><a href="#ratings">See what each rating means, from Brilliant to Blunder</a></p>
     <label for="moves-in"><b>Your moves</b> <span class="soft">in order, White first</span></label>
     <textarea id="moves-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="e4,e5,nf3,nc6"></textarea>
     <p class="soft small">Commas, spaces, numbers (1. e4 e5) and full game exports from chess sites all work. Capital letters don’t matter.</p>
@@ -360,7 +361,7 @@ function review() {
     try {
       for (let i = 0; i <= read.moves.length; i++) {
         if (g.game_over()) evals.push({over: g.in_checkmate() ? (g.turn() === 'w' ? 'b' : 'w') : 'draw'});
-        else { const e = await Engine.study(played), s = g.turn() === 'w' ? 1 : -1; evals.push(e.mate != null ? {mate: e.mate * s, pv: e.pv} : {cp: e.cp * s, pv: e.pv}); }
+        else { const e = await Engine.study(played), s = g.turn() === 'w' ? 1 : -1, white = x => x && (x.mate != null ? {mate: x.mate * s, pv: x.pv} : {cp: x.cp * s, pv: x.pv}); evals.push({...white(e), next: white(e.next)}); }
         if (id !== turnId) return;
         $('.bar i').style.width = `${(i + 1) / (read.moves.length + 1) * 100}%`; say(`Checking move ${Math.min(read.moves.length, i + 1)} of ${read.moves.length}…`);
         if (i < read.moves.length) { const m = g.move(read.moves[i]); played.push(m.from + m.to + (m.promotion || '')); }
@@ -410,26 +411,28 @@ function review() {
 }
 function reviewed() {
   const {moves, evals, notes} = report, rows = Review.judge(moves, evals), line = moves.join(' ');
-  const total = c => Review.summary(rows, c), slips = rows.map((x, i) => ({...x, n: i + 1})).filter(x => x.bad), name = rows.map(x => x.opening).filter(Boolean).pop();
+  const total = c => Review.summary(rows, c), slips = rows.map((x, i) => ({...x, n: i + 1})).filter(x => x.bad), stars = rows.map((x, i) => ({...x, n: i + 1})).filter(x => x.kind === 'Brilliant' || x.kind === 'Great'), name = rows.map(x => x.opening).filter(Boolean).pop();
   const ending = evals.at(-1).over;
-  const card = c => { const t = total(c); return `<div><h2>${sideName(c)}${c === report.you ? ' (you)' : ''}</h2><div class="score"><div><strong>${t.accuracy ?? '–'}${t.accuracy == null ? '' : '%'}</strong>accuracy</div><div><strong>${t.good}</strong>good moves</div><div><strong>${t.inaccuracies}</strong>inaccuracies</div><div><strong>${t.mistakes}</strong>mistakes</div><div><strong>${t.blunders}</strong>blunders</div></div></div>`; };
+  const card = c => { const t = total(c); return `<div><h2>${sideName(c)}${c === report.you ? ' (you)' : ''}</h2><div class="score"><div><strong>${t.accuracy ?? '–'}${t.accuracy == null ? '' : '%'}</strong>accuracy</div><div><strong>${t.brilliant}</strong>brilliant</div><div><strong>${t.great}</strong>great</div><div><strong>${t.good}</strong>good moves</div><div><strong>${t.inaccuracies}</strong>inaccuracies</div><div><strong>${t.mistakes}</strong>mistakes</div><div><strong>${t.blunders}</strong>blunders</div></div></div>`; };
+  const jumps = list => `<div class="rows">${list.map(x => `<a href="#review" data-go="${x.n}"><b>${Math.ceil(x.n / 2)}${x.n % 2 ? '. ' : '...'}${x.san}</b><em></em><span>${x.kind}, ${sideName(x.side)}</span></a>`).join('')}</div>`;
   main.innerHTML = `<section class="band"><div class="play"><div class="b"></div><div class="side">
     <h1>Your game, explained</h1>
     ${stepper}<div class="row"><button class="btn slip" type="button">Next mistake</button><button class="btn better" type="button">Show the better move</button></div>
     <div class="eval" role="img" aria-label="Who is ahead, described below"><span>White</span><div><i></i></div><span>Black</span></div>
     <div class="explain" role="status"></div><div class="moves">${moveList(line)}</div>
     <div class="row"><button class="btn other" type="button">Review another game</button></div></div></div></section>
-  <section class="band tint"><div class="two">${card(report.you)}${card(report.you === 'w' ? 'b' : 'w')}</div><p class="soft small" style="margin-top:18px">Accuracy is an estimate of how close the moves were to the engine’s choices.</p></section>
+  <section class="band tint"><div class="two">${card(report.you)}${card(report.you === 'w' ? 'b' : 'w')}</div><p class="soft small" style="margin-top:18px">Accuracy is an estimate of how close the moves were to the engine’s choices. <a href="#ratings">What the ratings mean, with an example of each</a></p></section>
+  ${stars.length ? `<section class="band"><h2>Brilliant and great moves</h2>${jumps(stars)}</section>` : ''}
   <section class="band"><div class="two"><div><h2>What to work on</h2><ul>${Review.tips(rows, report.you).map(x => `<li>${x}</li>`).join('')}</ul></div>
-    <div><h2>${slips.length ? 'Key mistakes' : 'No clear mistakes'}</h2><div class="rows">${[...slips].sort((a, b) => b.loss - a.loss).slice(0, 6).sort((a, b) => a.n - b.n).map(x => `<a href="#review" data-go="${x.n}"><b>${Math.ceil(x.n / 2)}${x.n % 2 ? '. ' : '...'}${x.san}</b><em></em><span>${x.kind}, ${sideName(x.side)}</span></a>`).join('') || '<p>Neither side made a move the engine objects to.</p>'}</div></div></div></section>`;
+    <div><h2>${slips.length ? 'Key mistakes' : 'No clear mistakes'}</h2>${slips.length ? jumps([...slips].sort((a, b) => b.loss - a.loss).slice(0, 6).sort((a, b) => a.n - b.n)) : '<p>Neither side made a move the engine objects to.</p>'}</div></div></section>`;
   const b = new Board($('.b')); b.flip = report.you === 'b'; let ply = 0;
-  rows.forEach((x, i) => x.bad && $(`[data-ply="${i + 1}"]`).classList.add(x.kind));
+  rows.forEach((x, i) => (x.bad || x.kind === 'Brilliant' || x.kind === 'Great') && $(`[data-ply="${i + 1}"]`).classList.add(x.kind));
   const jump = browse(b, line, n => {
     ply = n; const x = rows[n - 1], e = evals[n], v = e.over ? (e.over === 'draw' ? 0 : e.over === 'w' ? 9999 : -9999) : e.mate != null ? e.mate * 9999 : e.cp;
     $('.eval i').style.width = `${50 + 50 * (2 / (1 + Math.exp(-0.00368 * v)) - 1)}%`;
     $('.explain').replaceChildren(); const box = document.createElement('div'); $('.explain').append(box);
     if (!x) box.innerHTML = `<p>Press Next move to go through the game, or Next mistake to jump to the moves that mattered. ${name ? `You played the ${name}.` : ''}</p>${(notes || []).map(() => '<p class="soft small"></p>').join('')}`, box.querySelectorAll('.small').forEach((p, i) => p.textContent = notes[i]);
-    else box.innerHTML = `<h3>${Math.ceil(n / 2)}${n % 2 ? '. ' : '...'}${x.san} <span class="verdict ${x.kind}">${x.kind}</span></h3><p>${x.text}</p><p class="soft small" style="margin-top:8px">${ending && n === moves.length ? (ending === 'draw' ? 'The game ends in a draw.' : `${sideName(ending)} wins by checkmate.`) : `${x.standing}${x.standing === x.score ? '' : ` (${x.score})`}.`}</p>`;
+    else box.innerHTML = `<h3>${Math.ceil(n / 2)}${n % 2 ? '. ' : '...'}${x.san} <a class="verdict ${x.kind}" href="#ratings-${x.kind.toLowerCase()}" title="What ${x.kind} means">${x.kind}</a></h3><p>${x.text}</p><p class="soft small" style="margin-top:8px">${ending && n === moves.length ? (ending === 'draw' ? 'The game ends in a draw.' : `${sideName(ending)} wins by checkmate.`) : `${x.standing}${x.standing === x.score ? '' : ` (${x.score})`}.`}</p>`;
     $('.better').disabled = !x?.best; $('.slip').disabled = !slips.some(s => s.n > n);
   });
   $('.slip').onclick = () => jump(slips.find(s => s.n > ply).n);
@@ -438,14 +441,36 @@ function reviewed() {
   main.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); jump(+a.dataset.go); scrollTo(0, 0); });
 }
 
+/* ---------- What the ratings mean ---------- */
+function ratings(id) {
+  const r = RATINGS.find(x => x.kind.toLowerCase() === id) || RATINGS[0], moves = r.line.split(' '), g = new Chess(); moves.slice(0, r.at).forEach(m => g.move(m));
+  const side = r.at % 2 ? 'White' : 'Black', num = `${Math.ceil(r.at / 2)}${r.at % 2 ? '. ' : '...'}${moves[r.at - 1]}`;
+  main.innerHTML = title('What the ratings mean', 'The game review gives every move one of these ratings. Choose one to see an example.') + `<section class="band"><div class="kinds" role="group" aria-label="Ratings">${RATINGS.map(x => `<a href="#ratings-${x.kind.toLowerCase()}"${x === r ? ' aria-current="true"' : ''}>${x.kind}${x.sign ? ` ${x.sign}` : ''}</a>`).join("")}</div></section>
+  <section class="band" style="padding-top:0"><div class="play"><div class="b"></div><div class="side"><h2><span class="verdict ${r.kind}">${r.kind}${r.sign ? ` ${r.sign}` : ''}</span></h2><p>${r.means}</p>
+    <div class="row"><button class="btn prev" type="button">Back</button><button class="btn main fwd" type="button">Show the move</button>${r.best ? '<button class="btn better" type="button">Show the better move</button>' : ''}</div>
+    <div class="explain" role="status"></div><p class="soft small">Example from: ${r.from}</p><a class="btn" href="#review">Review a game</a></div></div></section>`;
+  const b = new Board($('.b')); b.flip = side === 'Black'; let n = r.at - 1;
+  const show = (to, animate) => {
+    n = to; const h = new Chess(); let last = null; moves.slice(0, n).forEach(m => last = h.move(m)); b.set(h.fen(), {last, animate});
+    const on = n - r.at, box = $('.explain');
+    box.innerHTML = on < 0 ? `<p>${side} is about to play. ${{Brilliant: 'Can you find the sacrifice?', Great: 'Can you find the only good move?', Checkmate: 'Can you find the checkmate?'}[r.kind] || `Press Show the move to see the example.`}</p>`
+      : `<h3>${num} <span class="verdict ${r.kind}">${r.kind}</span></h3><p>${r.text}</p><p class="soft small" style="margin-top:8px">${on ? `Then ${moves.slice(r.at, n).join(', ')}.` : `${r.standing}.`}</p>`;
+    $('.prev').disabled = on < 0; $('.fwd').disabled = n === moves.length; $('.fwd').textContent = on < 0 ? 'Show the move' : 'What happens next';
+  };
+  $('.prev').onclick = () => show(n - 1); $('.fwd').onclick = () => show(n + 1, true);
+  if (r.best) $('.better').onclick = () => { show(r.at - 1); b.set(b.game.fen(), {arrows: r.best, hl: r.best.slice(0, 2)}); };
+  keys = e => { if (e.key === 'ArrowLeft' && n >= r.at) show(n - 1); if (e.key === 'ArrowRight' && n < moves.length) show(n + 1, true); };
+  show(n);
+}
+
 /* ---------- Pages ---------- */
-const PAGES = {home, lessons, lesson, openings, opening, puzzles: () => puzzles(), puzzle: puzzles, games, game, situation, play, review};
-const TAB = {lesson: 'lessons', opening: 'openings', puzzle: 'puzzles', game: 'games', situation: 'games'};
+const PAGES = {home, lessons, lesson, openings, opening, puzzles: () => puzzles(), puzzle: puzzles, games, game, situation, play, review, ratings};
+const TAB = {lesson: 'lessons', opening: 'openings', puzzle: 'puzzles', game: 'games', situation: 'games', ratings: 'review'};
 function render(stay) {
   timers.forEach(clearTimeout); timers = []; keys = null; turnId++; Engine.stop();
   const h = location.hash.slice(1), cut = h.indexOf('-'), page = cut < 0 ? h : h.slice(0, cut), known = Object.hasOwn(PAGES, page) ? page : 'home';
   PAGES[known](cut < 0 ? undefined : h.slice(cut + 1));
-  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (TAB[known] || known)));
+  document.querySelectorAll('header nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (TAB[known] || known)));
   if (stay !== true) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { render(); main.focus({preventScroll: true}); });

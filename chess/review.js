@@ -73,6 +73,23 @@ const Review = (() => {
   }
   const material = game => squares.reduce((t, s) => { const p = game.get(s); return !p || p.type === 'k' ? t : t + (p.color === 'w' ? 1 : -1) * VALUE[p.type]; }, 0);
 
+  // What the side to move wins by capturing on sq, if both sides then recapture sensibly.
+  function winnings(game, sq) {
+    const p = game.get(sq); if (!p) return 0;
+    const takers = game.moves({verbose: true}).filter(m => m.to === sq && m.captured && !m.flags.includes('e')).sort((a, b) => VALUE[a.piece] - VALUE[b.piece]);
+    if (!takers.length) return 0;
+    game.move(takers[0].san); const back = winnings(game, sq); game.undo();
+    return Math.max(0, VALUE[p.type] - back);
+  }
+  // The piece a move gives up, if it is a real sacrifice: worth at least two pawns more than it took.
+  function sacrifice(fen, m) {
+    const a = new Chess(fen), b = new Chess(fen), me = m.color; b.move(m.san);
+    const own = squares.filter(s => { const p = b.get(s); return p && p.color === me && !'pk'.includes(p.type); });
+    const already = own.filter(s => s !== m.to && a.get(s) && loose(a, s)); // pieces already under attack count only if just one was, so it could have been saved
+    const given = own.filter(s => s === m.to || !already.includes(s) || already.length === 1).map(s => ({sq: s, name: NAME[b.get(s).type], worth: winnings(b, s)})).sort((x, y) => y.worth - x.worth)[0];
+    return given && given.worth - (m.captured ? VALUE[m.captured] : 0) >= 2 ? given : null;
+  }
+
   // What a move does, as a phrase that follows "It ...". With strict, returns '' when there is nothing specific to say.
   function does(fen, san, previous, strict) {
     const a = new Chess(fen), b = new Chess(fen), m = b.move(san), me = m.color, out = [], early = +fen.split(' ')[5] <= 12, name = NAME[m.piece];
@@ -93,7 +110,7 @@ const Review = (() => {
       if ('nb'.includes(m.piece) && m.from[1] === (me === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`develops the ${name}`);
       else if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to) && +fen.split(' ')[5] <= 12) out.push('takes space in the centre');
       else if (m.piece === 'q' && +fen.split(' ')[5] <= 5) out.push('brings the queen out early, where she can be chased');
-      else if (m.piece === 'k' && /[KQ]/.test(fen.split(' ')[2].replace(me === 'w' ? /[kq]/g : /[KQ]/g, '').toUpperCase())) out.push('moves the king and gives up the right to castle');
+      else if (m.piece === 'k' && /[KQ]/.test(fen.split(' ')[2].replace(me === 'w' ? /[kq]/g : /[KQ]/g, '').toUpperCase())) out.push(out.length ? 'gives up the right to castle' : 'moves the king and gives up the right to castle');
     }
     if (!out.length) {
       const file = squares.filter(s => s[0] === m.to[0]).map(s => b.get(s)).filter(p => p?.type === 'p');
@@ -117,6 +134,7 @@ const Review = (() => {
   const chance = e => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, value(e))))) - 1);
   const show = e => e.over ? e.over === 'draw' ? 'Draw' : 'Checkmate' : e.mate != null ? `${side(e.mate > 0 ? 'w' : 'b')} mates in ${Math.abs(e.mate)}` : (e.cp >= 5 ? '+' : e.cp <= -5 ? '−' : '') + Math.abs(e.cp / 100).toFixed(1);
   const standing = e => { const v = value(e), a = Math.abs(v), who = side(v > 0 ? 'w' : 'b'); return e.over ? show(e) : e.mate != null ? show(e) : a < 40 ? 'The game is about even' : a < 120 ? `${who} is a little better` : a < 300 ? `${who} is clearly better` : `${who} is winning`; };
+  const lower = s => s.replace(/^The game is/, 'the game would be').replace(/^(White|Black) is/, '$1 would be').replace(/^(White|Black) mates/, '$1 would mate');
   const sanLine = (fen, uci, n) => { const g = new Chess(fen), out = []; for (const u of uci.slice(0, n)) { const m = g.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]}); if (!m) break; out.push(m); } return {moves: out, game: g}; };
   const numbered = (moves, fen) => { let n = +fen.split(' ')[5], w = fen.split(' ')[1] === 'w'; return moves.map((m, i) => { const t = w ? `${n}. ${m.san}` : i ? m.san : `${n}...${m.san}`; if (!w) n++; w = !w; return t; }).join(' '); };
   const amount = n => n >= 8 ? 'about a queen' : n >= 5 ? 'about a rook' : n >= 3 ? 'about a piece' : n === 2 ? 'two pawns’ worth' : 'a pawn';
@@ -134,12 +152,24 @@ const Review = (() => {
       const sign = me === 'w' ? 1 : -1, drop = Math.max(0, sign * (chance(before) - chance(after))), top = before.pv?.[0] === played || g.in_checkmate(), loss = top ? 0 : drop;
       const book = known(moves, i), foe = side(other(me)), next = g.fen();
       const walks = !top && after.mate != null && sign * after.mate < 0 && Math.abs(after.mate) <= 3 && !(before.mate != null && sign * before.mate < 0);
-      const kind = g.in_checkmate() ? 'Checkmate' : legal === 1 ? 'Only move' : book && loss < 10 ? 'Book' : top ? 'Best' : loss < 5 && !walks ? 'Good' : loss < 10 && !walks ? 'Inaccuracy' : loss < 15 ? 'Mistake' : 'Blunder';
+      const mine = e => sign > 0 ? chance(e) : 100 - chance(e), second = before.next;
+      // Brilliant: a sound sacrifice that leaves you better, when the game wasn't already won without it
+      const gift = legal > 1 && loss < 2 && second && mine(after) >= 55 && mine(top ? second : before) < 92 ? sacrifice(fen, m) : null;
+      // Great: the only good move. Any other would have been at least a mistake. Plain recaptures don't count.
+      const only = legal > 1 && top && second && mine(before) - mine(second) >= 10 && mine(after) >= 25 && !(m.captured && previous?.captured && previous.to === m.to);
+      const kind = g.in_checkmate() ? 'Checkmate' : legal === 1 ? 'Forced' : gift ? 'Brilliant' : book && loss < 10 ? 'Book' : only ? 'Great' : top ? 'Best' : loss < 5 && !walks ? 'Good' : loss < 10 && !walks ? 'Inaccuracy' : loss < 15 ? 'Mistake' : 'Blunder';
       const bad = ['Inaccuracy', 'Mistake', 'Blunder'].includes(kind), why = (f, s, p) => { if (/^O-O/.test(s)) return ', getting the king safe'; const d = does(f, s, p, true); return d ? `, which ${d}` : ''; }, text = [], act = does(fen, san, previous);
       text.push(book && kind === 'Book' ? book.text : `${san} ${act}.`);
       const lead = !top && before.pv?.length ? sanLine(fen, before.pv, 5) : null, best = lead?.moves[0];
       const hadMate = before.mate != null && sign * before.mate > 0, hasMate = after.mate != null && sign * after.mate > 0;
-      if (kind === 'Only move') text.push('It was the only legal move.');
+      if (kind === 'Forced') text.push('It was the only legal move.');
+      if (kind === 'Brilliant') {
+        const reply = after.pv?.length ? sanLine(next, after.pv, 6) : null, took = reply?.moves[0]?.to === gift.sq;
+        text.push(gift.sq === m.to ? `It’s a sacrifice: it gives up the ${gift.name}.` : `It’s a sacrifice: it leaves the ${gift.name} on ${gift.sq} free to take.`);
+        if (reply) text.push(took ? `If ${foe} takes it, the game could go ${numbered(reply.moves, next)}.` : `${foe} does better not to take it. The engine expects ${numbered(reply.moves.slice(0, 4), next)}.`);
+        text.push(after.mate != null ? `${side(me)} has a forced checkmate.` : mine(after) >= 75 ? `${side(me)} is winning after it.` : `${side(me)} comes out ahead.`);
+      }
+      if (kind === 'Great') { const o = sanLine(fen, second.pv, 1).moves[0]; text.push(`It was the only good move here.${o ? ` The next best, ${o.san}, would have been much worse: ${lower(standing(second))}.` : ''}`); }
       if (kind === 'Best') text.push(['The engine agrees: this is its first choice.', 'It’s the best move here.', 'Exactly what the engine would play.'][i % 3]);
       if (kind === 'Good') text.push(best && loss > 1 ? `A sound choice. ${best.san}${why(fen, best.san, previous)}${why(fen, best.san, previous) ? ',' : ''} was slightly more precise.` : 'A sound choice, about as good as the engine’s own.');
       if (bad) {
@@ -165,7 +195,7 @@ const Review = (() => {
   function summary(rows, color) {
     const mine = rows.filter(r => r.side === color), n = k => mine.filter(r => r.kind === k).length;
     const accuracy = mine.length ? Math.round(mine.reduce((t, r) => t + Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * r.loss) - 3.1669)), 0) / mine.length) : null;
-    return {accuracy, good: mine.length - n('Inaccuracy') - n('Mistake') - n('Blunder'), inaccuracies: n('Inaccuracy'), mistakes: n('Mistake'), blunders: n('Blunder')};
+    return {accuracy, brilliant: n('Brilliant'), great: n('Great'), good: mine.length - n('Brilliant') - n('Great') - n('Inaccuracy') - n('Mistake') - n('Blunder'), inaccuracies: n('Inaccuracy'), mistakes: n('Mistake'), blunders: n('Blunder')};
   }
   function tips(rows, color) {
     const mine = rows.map((r, i) => ({...r, move: Math.floor(i / 2) + 1})).filter(r => r.side === color), out = [], total = mine.reduce((t, r) => t + r.loss, 0);
