@@ -1,0 +1,345 @@
+{
+ "2026_16_HOU_PHI": {
+  "qb": {
+   "PHI": "Tanner McKee"
+  },
+  "note": {
+   "text": "Tanner McKee starts for the Eagles. Joe Milton has a high ankle sprain from the Week 15 loss to Seattle.",
+   "src": "ESPN",
+   "url": "https://www.espn.com/nfl/story/_/id/50857960/eagles-start-mckee-qb-vs-texans-milton-injured"
+  },
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Texans 24, Eagles 21",
+    "text": "Takes Houston to win but sees the Eagles staying inside the 7-point spread.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Texans 27, Eagles 3",
+    "text": "Expects a one-sided Houston win.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   },
+   {
+    "who": "Covers preview",
+    "outlet": "Covers",
+    "pick": "Under 36.5",
+    "text": "Expects a low-scoring night, with rain showers and gusts up to 24 mph in the forecast.",
+    "url": "https://www.covers.com/nfl/texans-vs-eagles-prediction-picks-odds-dec-24-2026"
+   }
+  ]
+ },
+ "2026_16_GB_CHI": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Bears 33, Packers 32",
+    "text": "Has Chicago by a single point, with Green Bay covering.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "John Breech",
+    "outlet": "CBS Sports",
+    "pick": "Bears 34, Packers 27",
+    "text": "Also likes the Bears, by a touchdown.",
+    "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-score-predictions-jets-patriots-rams-christmas/"
+   }
+  ]
+ },
+ "2026_16_BUF_DEN": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Bills 31, Broncos 30",
+    "text": "Has Buffalo surviving a one-point game in Denver.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "John Breech",
+    "outlet": "CBS Sports",
+    "pick": "Bills 30, Broncos 23",
+    "text": "Sees a more comfortable Buffalo win.",
+    "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-score-predictions-jets-patriots-rams-christmas/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Broncos 21, Bills 17",
+    "text": "Goes the other way, and ranks this the best game of the week.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_LA_SEA": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Seahawks 21, Rams 20",
+    "text": "Calls it an enormous game for the playoff race and has a late field goal deciding it.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "John Breech",
+    "outlet": "CBS Sports",
+    "pick": "Rams 23, Seahawks 20",
+    "text": "His Christmas upset pick.",
+    "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-score-predictions-jets-patriots-rams-christmas/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Seahawks 20, Rams 10",
+    "text": "Expects Seattle to keep the Rams quiet.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_CIN_IND": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Bengals 27, Colts 24",
+    "text": "Notes Cincinnati is on the road again after a blowout loss to Carolina, while the Colts have played better lately and should hang around.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Chris Vasile",
+    "outlet": "Covers",
+    "pick": "Bengals -7",
+    "text": "Expects Joe Burrow to bounce back from the 45-20 loss to the Panthers.",
+    "url": "https://www.covers.com/nfl/picks-against-the-spread-week-16-2026"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Bengals 26, Colts 13",
+    "text": "Sees a two-score Cincinnati win.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_WAS_MIN": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Vikings 22, Commanders 20",
+    "text": "Says Minnesota has problems on offense but needs the game more, and that Jayden Daniels keeps Washington close.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Vikings 24, Commanders 10",
+    "text": "Has the Vikings winning by two touchdowns.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_TB_ATL": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Falcons 27, Buccaneers 23",
+    "text": "Tampa Bay was eliminated last week, so he expects the home team to be more motivated.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Buccaneers 31, Falcons 20",
+    "text": "Takes Tampa Bay in a game between two teams already out of the race.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_CLE_BAL": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Browns 20, Ravens 14",
+    "text": "Expects a strong showing from the Cleveland defense to win it.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Browns 24, Ravens 17",
+    "text": "Says Cleveland has to have this one, against a Ravens team at the bottom of the AFC North.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_LAC_MIA": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Chargers 24, Dolphins 23",
+    "text": "Expects a close game that the Chargers win late.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Chargers 23, Dolphins 14",
+    "text": "Has the Chargers by nine, and ranks it last of the week's 16 games.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_ARI_NO": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Saints 34, Cardinals 33",
+    "text": "Expects plenty of points and a one-point finish.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Saints 28, Cardinals 23",
+    "text": "Also takes New Orleans at home.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_NE_NYJ": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Patriots 24, Jets 20",
+    "text": "New England just won in Kansas City with Tommy DeVito filling in for Drake Maye. The Jets have won three of four, but he calls this a step up in competition.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "John Breech",
+    "outlet": "CBS Sports",
+    "pick": "Jets 27, Patriots 24",
+    "text": "His upset pick of the week.",
+    "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-score-predictions-jets-patriots-rams-christmas/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Patriots 20, Jets 16",
+    "text": "Sides with New England in a low-scoring game.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_CAR_PIT": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Panthers 23, Steelers 22",
+    "text": "Carolina has already clinched and Pittsburgh has more at stake, but he has Bryce Young winning it with a late touchdown pass.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Panthers 26, Steelers 23",
+    "text": "Likes how Carolina is playing, with Will Howard starting for Pittsburgh.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_TEN_LV": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Raiders 34, Titans 32",
+    "text": "Expects a shootout between two poor defenses and the last two first-overall picks, Cam Ward and Fernando Mendoza.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Titans 37, Raiders 34",
+    "text": "Sees the same kind of game but takes Ward and the Titans.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_SF_KC": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "49ers 24, Chiefs 23",
+    "text": "Has San Francisco escaping by a point.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "John Breech",
+    "outlet": "CBS Sports",
+    "pick": "49ers 34, Chiefs 24",
+    "text": "Kansas City has lost three of four, and he doubts it can beat the best team in the league.",
+    "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-score-predictions-jets-patriots-rams-christmas/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "49ers 27, Chiefs 24",
+    "text": "Ranks it the third-best game of the week.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_JAX_DAL": {
+  "note": {
+   "text": "Trevor Lawrence was in the concussion protocol when Yahoo published its Week 16 predictions. Check his status before kickoff.",
+   "src": "Yahoo Sports",
+   "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+  },
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Jaguars 27, Cowboys 26",
+    "text": "Jacksonville has clinched the AFC South and is playing for seeding. Dallas can score in bunches, but he likes the Jaguars to run on its defense.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Jaguars 35, Cowboys 31",
+    "text": "Expects a shootout, with a lot riding on whether Lawrence plays.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ },
+ "2026_16_NYG_DET": {
+  "takes": [
+   {
+    "who": "Pete Prisco",
+    "outlet": "CBS Sports",
+    "pick": "Lions 23, Giants 20",
+    "text": "Says both teams need this in a big way, with Jahmyr Gibbs answering the Giants' running game.",
+    "url": "https://www.cbssports.com/nfl/news/priscos-week-16-nfl-picks-odds-predictions/"
+   },
+   {
+    "who": "Week 16 predictions",
+    "outlet": "Yahoo Sports",
+    "pick": "Lions 33, Giants 16",
+    "text": "Sees Detroit winning big at home.",
+    "url": "https://sports.yahoo.com/nfl/articles/nfl-week-16-game-predictions-220840651.html"
+   }
+  ]
+ }
+}
