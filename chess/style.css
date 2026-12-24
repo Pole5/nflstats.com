@@ -6,6 +6,7 @@
   --sq-l:#f3dcae;--sq-d:#b0614c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif;font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
 h1{font-size:clamp(38px,6vw,52px)}h2{font-size:36px}h3{font-size:26px}
@@ -81,6 +82,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rose);curso
 /* Lists */
 .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:40px}
 .rows a{display:grid;align-content:start;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 0;border-top:1px solid var(--line);text-decoration:none}
+.rows button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}.rows button:hover b{text-decoration:underline}.rows button:focus-visible{outline:3px solid var(--blue)}.rows button:disabled{opacity:.5;cursor:default}
+input[type=text]{font:600 17px "Sofia Sans",system-ui,sans-serif;min-height:48px;padding:8px 14px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);flex:1 1 200px;max-width:340px}
 .rows a:hover b{text-decoration:underline}.rows b{font-size:19px;line-height:1.25}
 .rows span{grid-column:1;color:var(--soft);font-size:16px}
 .rows em{grid-area:1/2;font-style:normal;font-weight:600;font-size:15px;color:var(--good)}

@@ -326,11 +326,20 @@ const SAMPLE = 'e4,e5,nf3,nc6,bc4,nd4,nxe5,qg5,nxf7,qxg2,rf1,qxe4,be2,nf3';
 let report = null; // {text, you, moves, evals, notes}
 try { report = JSON.parse(localStorage.getItem('chess-review')); } catch {}
 const keepReport = () => { try { localStorage.setItem('chess-review', JSON.stringify(report)); } catch {} };
+let account = null; // {name, months, games, seen}: the Chess.com list, kept while the site is open
+let accountName = '';
+try { accountName = localStorage.getItem('chess-com-name') || ''; } catch {}
 function review() {
   if (report?.evals) return reviewed();
   report ??= {text: '', you: 'w'};
-  main.innerHTML = `<section class="band rose"><div class="head" style="margin:0"><h1>Review your game</h1><p>Paste the moves from any game. The engine checks every one, explains it, and shows what to play instead of the mistakes.</p></div></section>
+  main.innerHTML = `<section class="band rose"><div class="head" style="margin:0"><h1>Review your game</h1><p>Pick a game from your Chess.com account, or paste the moves from any game. The engine checks every one, explains it, and shows what to play instead of the mistakes.</p></div></section>
+  <section class="band tint"><div class="side">
+    <h2>From Chess.com</h2>
+    <form class="row lookup"><label for="cc-name">Username</label><input type="text" id="cc-name" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="80"><button class="btn main" type="submit">Get my games</button></form>
+    <p class="soft small">Only your public, finished games are read. No password needed. Your username is remembered in this browser.</p>
+    <p class="cc-note" role="status"></p><div class="rows cc-list"></div><div class="row"><button class="btn older" type="button" hidden>Show older games</button></div></div></section>
   <section class="band"><div class="side" style="max-width:760px">
+    <h2>Or paste your moves</h2>
     <label for="moves-in"><b>Your moves</b> <span class="soft">in order, White first</span></label>
     <textarea id="moves-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="e4,e5,nf3,nc6"></textarea>
     <p class="soft small">Commas, spaces, numbers (1. e4 e5) and full game exports from chess sites all work. Capital letters don’t matter.</p>
@@ -345,7 +354,8 @@ function review() {
   const go = async () => {
     const read = Review.parse(box.value); if (read.error) return say(read.error, 'bad');
     const id = ++turnId, g = new Chess(), played = [], evals = [], mine = report;
-    $('.go').disabled = $('.sample').disabled = box.disabled = true; $('.bar').hidden = false; say('Loading the engine…');
+    const lock = on => main.querySelectorAll('.go,.sample,.cc-list button,.older,.lookup button,#moves-in').forEach(x => x.disabled = on);
+    lock(true); $('.bar').hidden = false; say('Loading the engine…');
     try {
       for (let i = 0; i <= read.moves.length; i++) {
         if (g.game_over()) evals.push({over: g.in_checkmate() ? (g.turn() === 'w' ? 'b' : 'w') : 'draw'});
@@ -356,12 +366,45 @@ function review() {
       }
     } catch {
       if (id !== turnId) return;
-      $('.go').disabled = $('.sample').disabled = box.disabled = false; $('.bar').hidden = true;
+      lock(false); $('.bar').hidden = true;
       return say(location.protocol === 'file:' ? 'The engine can’t run from a file opened by double-clicking. Open the site through a web address.' : 'The engine didn’t load. Check your connection and try again.', 'bad');
     }
     Object.assign(mine, {moves: read.moves, notes: read.notes, evals}); keepReport(); reviewed(); scrollTo(0, 0);
   };
   $('.go').onclick = go;
+
+  const field = $('#cc-name'), note = t => { const n = $('.cc-note'); if (n) n.textContent = t; };
+  const list = () => {
+    $('.cc-list').replaceChildren(...account.games.map(x => {
+      const row = document.createElement('button'), b = document.createElement('b'), d = document.createElement('span'); row.type = 'button';
+      b.textContent = `${x.result} against ${x.foe}${x.rating ? ` (${x.rating})` : ''}`;
+      d.textContent = `You were ${sideName(x.you)}, ${x.kind}, ${new Date(x.end * 1000).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})}`;
+      row.append(b, d); row.onclick = () => { box.value = report.text = x.pgn; report.you = x.you; who(); keepReport(); box.scrollIntoView({block: 'center'}); go(); };
+      return row;
+    }));
+    $('.older').hidden = account.seen >= account.months.length;
+    note(account.games.length ? `${account.games.length} recent games for ${account.name}. Choose one to review it.` : `No games to review for ${account.name} yet.`);
+  };
+  const WRONG = {missing: 'Chess.com has no player with that username. Check the spelling.', busy: 'Chess.com is busy right now. Wait a minute, then try again.', down: 'Chess.com had a problem. Try again in a little while.',
+    blocked: 'This page couldn’t reach Chess.com. Check your connection. If you’re viewing the site inside claude.ai, this only works on the site’s own web address, so paste your moves below instead.'};
+  // Loads months until there are some new games to show
+  const more = async who => {
+    const had = who.games.length; let tries = 0;
+    while (who.seen < who.months.length && who.games.length < had + 10 && tries++ < 6) who.games.push(...await ChessCom.games(who.months[who.seen], who.name)), who.seen++;
+  };
+  const busy = async work => {
+    const b = main.querySelectorAll('.lookup button,.older'); b.forEach(x => x.disabled = true); note('Getting your games from Chess.com…');
+    try { await work(); if (field.isConnected) list(); } catch (e) { note(WRONG[e.message] || WRONG.down); }
+    b.forEach(x => x.disabled = false);
+  };
+  field.value = accountName;
+  $('.lookup').onsubmit = e => {
+    e.preventDefault(); const name = ChessCom.tidy(field.value); if (!name) return note('Type your Chess.com username first.');
+    $('.cc-list').replaceChildren(); $('.older').hidden = true;
+    busy(async () => { const a = {name, months: await ChessCom.months(name), games: [], seen: 0}; await more(a); account = a; accountName = name; try { localStorage.setItem('chess-com-name', name); } catch {} });
+  };
+  $('.older').onclick = () => busy(() => more(account));
+  if (account) list();
   if (report.run) { delete report.run; go(); }
 }
 function reviewed() {
@@ -390,7 +433,7 @@ function reviewed() {
   });
   $('.slip').onclick = () => jump(slips.find(s => s.n > ply).n);
   $('.better').onclick = () => { const g = new Chess(); moves.slice(0, ply - 1).forEach(m => g.move(m)); const u = rows[ply - 1].best; b.set(g.fen(), {arrows: u, hl: u.slice(0, 2)}); };
-  $('.other').onclick = () => { report = {text: '', you: report.you}; keepReport(); review(); $('#moves-in').focus(); };
+  $('.other').onclick = () => { report = {text: '', you: report.you}; keepReport(); review(); scrollTo(0, 0); };
   main.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); jump(+a.dataset.go); scrollTo(0, 0); });
 }
 
