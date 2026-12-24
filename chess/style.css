@@ -61,6 +61,7 @@ footer{background:var(--deep);color:#ecd3c0;padding-block:28px;font-size:15px;di
 .chip{border-width:1px;border-color:var(--line);padding:8px 14px}
 .chip[aria-pressed=true]{background:var(--rose);color:#fdf0dc;border-color:var(--rose)}
 .msg{min-height:3em;font-weight:600}.msg.good{color:var(--good)}.msg.bad{color:var(--bad)}
+.explain{display:grid;gap:14px}.explain h3{font-size:24px;margin-bottom:4px}
 .task{font-size:20px;line-height:1.4}
 .dots{display:flex;gap:6px}.dots button{all:unset;cursor:pointer;flex:1;max-width:64px;padding:16px 0}
 .dots button::before{content:"";display:block;height:6px;border-radius:3px;background:var(--line)}

@@ -36,7 +36,7 @@ function runLine(board, o) {
     if (!mine()) return;
     const mates = san.endsWith('#') && o.anyMate;
     if (line[ply].split('|').includes(san) || mates) { say('Yes.', 'good'); if (mates) line.length = ply + 1; play(san); }
-    else { show(false); say(`${san} is legal, but it isn’t the move here. Try again.`, 'bad');
+    else { show(false); say(`${san} is legal, but it isn’t the move here. ${o.clue ? 'Clue: ' + o.clue(ply) : 'Try again.'}`, 'bad');
       if (!calm.matches) { board.el.classList.remove('shake'); void board.el.offsetWidth; board.el.classList.add('shake'); } }
   };
   show(false);
@@ -139,7 +139,7 @@ function browse(board, line, onPly, start = 0) {
 /* ---------- Openings ---------- */
 const openingCard = o => `<a href="#opening-${o.id}">${miniBoard(fenAfter(o.line, 6))}<h3>${o.name}</h3><p class="soft small">${o.level}${isDone('openings', o.id) ? ', practised' : ''}. ${o.line.split(' ').slice(0, 6).map((m, i) => i % 2 ? m : `${i / 2 + 1}.${m}`).join(' ')}</p></a>`;
 function openings() {
-  main.innerHTML = title('Openings', 'Learn why each move is played, then practise the line from memory as White or Black.') +
+  main.innerHTML = title('Openings', 'Every move is explained. Learn the line with hints, then practise it from memory as White or Black.') +
     `<section class="band">${[...new Set(OPENINGS.map(o => o.group))].map((g, i) => `<div class="head" style="${i ? 'margin-top:48px' : ''};margin-bottom:18px"><h2>${g}</h2></div><div class="cards">${OPENINGS.filter(o => o.group === g).map(openingCard).join('')}</div>`).join('')}</section>`;
 }
 function opening(id) {
@@ -149,20 +149,35 @@ function opening(id) {
     <div class="row modes">${[['learn', 'Learn the line'], ['w', 'Practise as White'], ['b', 'Practise as Black'], ['trap', 'Line to know']].map(([k, t]) => `<button class="chip" type="button" data-m="${k}">${t}</button>`).join('')}</div>
     <div class="panel side"></div></div></div></section>
   <section class="band tint"><div class="two"><div><h2>Plans for White</h2><ul>${o.white.map(x => `<li>${x}</li>`).join('')}</ul></div><div><h2>Plans for Black</h2><ul>${o.black.map(x => `<li>${x}</li>`).join('')}</ul></div></div></section>`;
-  const b = new Board($('.b'));
+  const b = new Board($('.b')), help = OPENING_HELP[o.id], mainMoves = o.line.split(' ');
+  // "3. Bc4" or "3...Bc5", with the full explanation under it
+  const label = (moves, n) => `${Math.ceil(n / 2)}${n % 2 ? '. ' : '...'}${moves[n - 1]}`;
+  const explain = n => `<div><h3>${label(mainMoves, n)}</h3><p>${o.notes[n - 1]} ${help.why[n - 1]}</p></div>`;
   const mode = m => {
     timers.forEach(clearTimeout); keys = null; b.onMove = () => {}; b.flip = m === 'b';
     main.querySelectorAll('[data-m]').forEach(c => c.setAttribute('aria-pressed', c.dataset.m === m));
     if (m === 'learn' || m === 'trap') {
       const line = m === 'learn' ? o.line : o.trap.line;
-      $('.panel').innerHTML = `${m === 'trap' ? `<h3>${o.trap.name}</h3><p>${o.trap.text}</p>` : ''}<p class="msg" role="status"></p>${stepper}<div class="moves">${moveList(line)}</div>`;
-      browse(b, line, n => say(m === 'learn' ? (n ? `${line.split(' ')[n - 1]}: ${o.notes[n - 1]}` : 'Press Next move to begin. The arrow keys work too.') : n ? '' : 'Step through it move by move.'));
+      $('.panel').innerHTML = `${m === 'trap' ? `<h3>${o.trap.name}</h3><p>${o.trap.text}</p>` : ''}<div class="explain" role="status"></div>${m === 'learn' ? '<p class="msg" role="status" style="min-height:0"></p>' : ''}${stepper}${m === 'learn' ? '<div class="row"><button class="btn hint" type="button">Hint: what comes next?</button></div>' : ''}<div class="moves">${moveList(line)}</div>`;
+      const moves = line.split(' '); let at = 0, asked = 0;
+      browse(b, line, n => {
+        at = n; asked = 0;
+        const note = m === 'trap' ? help.trap[n] : '';
+        $('.explain').innerHTML = !n ? `<p>${m === 'learn' ? 'Press Next move to begin, or try to guess each move first with a hint. The arrow keys work too.' : 'Step through it move by move. The key moves are explained.'}</p>` : m === 'learn' ? explain(n) : `<div><h3>${label(moves, n)}</h3>${note ? `<p>${note}</p>` : ''}</div>`;
+        if (m === 'learn') { say(''); $('.hint').disabled = n === moves.length; }
+      });
+      if (m === 'learn') $('.hint').onclick = () => {
+        const g = new Chess(); moves.slice(0, at).forEach(x => g.move(x)); const fen = g.fen(), mv = g.move(moves[at]);
+        if (++asked === 1) return say(`${sideName(mv.color)} to move. ${help.clues[at]} Press again to see it.`);
+        say(`It’s ${mv.san}. Press Next move to play it and see why.`); b.set(fen, {hl: mv.from, arrows: mv.from + mv.to});
+      };
     } else {
-      $('.panel').innerHTML = `<p class="task">Play ${sideName(m)}’s moves from memory.</p><p class="msg" role="status">${m === 'w' ? 'You start.' : 'White starts.'} Stuck? Press Hint up to three times.</p><div class="row"><button class="btn hint" type="button">Hint</button><button class="btn show" type="button">Show the move</button><button class="btn again" type="button">Start again</button></div>`;
-      const r = runLine(b, {line: o.line, side: m, fen: new Chess().fen(),
-        step: n => { const mine = (n % 2 === 1) === (m === 'w'); if (mine) say(`${o.line.split(' ')[n - 1]}: ${o.notes[n - 1]}`, 'good'); },
+      $('.panel').innerHTML = `<p class="task">Play ${sideName(m)}’s moves from memory.</p><p class="msg" role="status">${m === 'w' ? 'You start.' : 'White starts.'} Stuck? Press Hint up to three times.</p><div class="row"><button class="btn hint" type="button">Hint</button><button class="btn show" type="button">Show the move</button><button class="btn again" type="button">Start again</button></div><div class="explain"></div>`;
+      const r = runLine(b, {line: o.line, side: m, fen: new Chess().fen(), clue: n => help.clues[n],
+        // Explain your move, and keep it on screen while the reply is explained below it
+        step: n => { const mine = (n % 2 === 1) === (m === 'w'); $('.explain').innerHTML = (mine || n === 1 ? '' : explain(n - 1)) + explain(n); if (!mine) say('Your move.'); },
         done() { markDone('openings', o.id); say(`That’s the whole line as ${sideName(m)}. Now try the other side, or start again without hints.`, 'good'); }});
-      $('.hint').onclick = () => r.hint(n => `The idea: ${o.notes[n]}`); $('.show').onclick = r.reveal; $('.again').onclick = () => mode(m);
+      $('.hint').onclick = () => r.hint(n => help.clues[n]); $('.show').onclick = r.reveal; $('.again').onclick = () => mode(m);
     }
   };
   $('.modes').onclick = e => { const c = e.target.closest('[data-m]'); if (c) mode(c.dataset.m); };
