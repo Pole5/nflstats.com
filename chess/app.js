@@ -41,7 +41,17 @@ function runLine(board, o) {
   };
   show(false);
   if (!mine()) later(() => play(line[0].split('|')[0]), 600);
+  // Hints get stronger each time: which kind of piece and why, then the piece itself, then the square.
+  let asked = 0, askedAt = -1;
   return {
+    hint(idea) {
+      if (!mine()) return;
+      if (askedAt !== ply) { asked = 0; askedAt = ply; }
+      const m = new Chess(game.fen()).move(line[ply].split('|')[0]), castle = /^O-O/.test(m.san), piece = PIECE_NAMES[m.piece];
+      if (++asked === 1) { say(`Hint 1 of 3: ${castle ? 'get your king safe' : `move a ${piece}`}.${idea ? ' ' + idea(ply) : ''}`); show(false); }
+      else if (asked === 2) { say(`Hint 2 of 3: move the ${castle ? 'king' : piece} on ${m.from}.`); show(false, {hl: m.from, arrows: ''}); }
+      else { say(`Hint 3 of 3: ${castle ? 'castle' : `${piece} from ${m.from} to ${m.to}`}.`); show(false, {hl: m.from, arrows: m.from + m.to}); }
+    },
     point() { if (mine()) { const m = new Chess(game.fen()).move(line[ply].split('|')[0]); show(false, {hl: m.from, arrows: ''}); } },
     reveal() { if (mine()) { const m = line[ply].split('|')[0]; say(`The move is ${m}.`); play(m); } }
   };
@@ -55,13 +65,13 @@ function home() {
   main.innerHTML = `
   <section class="band rose"><div class="play"><div class="b"></div><div class="side">
     <h1>Learn chess by moving the pieces</h1>
-    <p>Short lessons, openings you can practise, puzzles, and the big moments from famous games.</p>
+    <p>Lessons from beginner to master, openings you can practise with hints, puzzles, and the big moments from famous games.</p>
     <p class="task">Today’s puzzle: ${sideName(side)} to move. ${p.theme === 'Checkmate' ? 'Find the checkmate.' : 'Find the best move.'}</p>
     <p class="msg" role="status">Click or drag a piece to play.</p>
     <div class="row"><a class="btn main" href="#lesson-${next.id}">${started ? 'Continue' : 'Start'}: ${next.name}</a><button class="btn hint" type="button">Hint</button></div>
   </div></div></section>
   <section class="band tint"><div class="tally">${tally.map(([k, n, l]) => { const d = countDone(k, l); return `<a href="#${k}"><strong>${d} of ${l.length}</strong><div><i style="width:${d / l.length * 100}%"></i></div>${n} done</a>`; }).join('')}</div></section>
-  <section class="band"><div class="head"><h2>Your first six lessons</h2><p class="soft">New to the game? Go in order. Each takes a few minutes.</p></div>${lessonRows(LESSONS.slice(0, 6))}<p style="margin-top:22px"><a class="btn" href="#lessons">See all ${LESSONS.length} lessons</a></p></section>
+  <section class="band"><div class="head"><h2>Your first six lessons</h2><p class="soft">New to the game? Go in order. Each takes a few minutes.</p></div>${lessonRows(LESSONS.slice(0, 6))}<p style="margin-top:22px"><a class="btn" href="#lessons">See all ${LESSONS.length} lessons</a> <a class="btn" href="#lessons-advanced">Advanced</a> <a class="btn" href="#lessons-master">Master</a></p></section>
   <section class="band rose"><div class="head"><h2>Three openings to start with</h2><p class="soft">Pick one for White and one for Black, then stick with them for a while.</p></div><div class="cards">${['italian', 'london', 'caro-kann'].map(i => openingCard(byId(OPENINGS, i))).join('')}</div></section>
   <section class="band"><div class="head"><h2>What would you play?</h2><p class="soft">Positions that come up all the time, and ones that made history.</p></div>${gameRows([...SITUATIONS.slice(0, 3).map(s => [s, 1]), ...GAMES.slice(0, 3).map(g => [g, 0])])}</section>`;
   const b = new Board($('.b')); b.flip = side === 'b';
@@ -71,10 +81,12 @@ function home() {
 
 /* ---------- Lessons ---------- */
 const lessonRows = list => `<div class="rows">${list.map(l => `<a href="#lesson-${l.id}"><b>${l.name}</b>${tag('lessons', l.id)}<span>${l.about}</span></a>`).join('')}</div>`;
-const groups = (list, key, rows) => [...new Set(list.map(x => x[key]))].map(g => `<div class="grp"><h2>${g}</h2>${rows(list.filter(x => x[key] === g))}</div>`).join('');
-const title = (h, p) => `<section class="band rose"><div class="head" style="margin:0"><h1>${h}</h1><p>${p}</p></div></section>`;
-function lessons() {
-  main.innerHTML = title('Lessons', 'Every idea comes with a position to try. Start at the top, or jump to what you need.') + `<section class="band">${groups(LESSONS, 'level', lessonRows)}</section>`;
+const groups = (list, key, rows) => [...new Set(list.map(x => x[key]))].map(g => `<div class="grp" id="level-${g.toLowerCase()}"><h2>${g}</h2>${rows(list.filter(x => x[key] === g))}</div>`).join('');
+const title = (h, p, more = '') => `<section class="band rose"><div class="head" style="margin:0"><h1>${h}</h1><p>${p}</p>${more}</div></section>`;
+const levels = [...new Set(LESSONS.map(l => l.level))];
+function lessons(level) {
+  main.innerHTML = title('Lessons', 'From your first move to master-level ideas. Every topic has positions to try, with hints if you get stuck.', `<div class="row">${levels.map(g => `<a class="btn" href="#lessons-${g.toLowerCase()}">${g}</a>`).join('')}</div>`) + `<section class="band">${groups(LESSONS, 'level', lessonRows)}</section>`;
+  if (level) later(() => document.getElementById('level-' + level)?.scrollIntoView());
 }
 function lesson(id) {
   const l = byId(LESSONS, id); if (!l) return lessons();
@@ -83,7 +95,7 @@ function lesson(id) {
     <p><a href="#lessons">All lessons</a> <span class="soft">/ ${l.level}</span></p><h1>${l.name}</h1>
     <div class="dots">${l.steps.map((_, i) => `<button type="button" aria-label="Step ${i + 1}"></button>`).join('')}</div>
     <p class="task"></p><p class="msg" role="status"></p>
-    <div class="row"><button class="btn back" type="button">Back</button><button class="btn main next" type="button">Next</button><button class="btn show" type="button">Show me</button></div>
+    <div class="row"><button class="btn back" type="button">Back</button><button class="btn main next" type="button">Next</button><button class="btn hint" type="button">Hint</button><button class="btn show" type="button">Show me</button></div>
   </div></div></section>`;
   const b = new Board($('.b')); let run = null;
   const pass = () => { passed.add(at); if (passed.size === l.steps.length) markDone('lessons', l.id); };
@@ -91,15 +103,15 @@ function lesson(id) {
     timers.forEach(clearTimeout); at = i; const s = l.steps[i], side = s.f.split(' ')[1];
     b.flip = side === 'b' && !!s.do; $('.task').textContent = s.t; say(s.do ? `Your move, as ${sideName(side)}.` : 'Look at the board, then go on.');
     [...$('.dots').children].forEach((d, k) => { d.className = passed.has(k) ? 'done' : ''; d.toggleAttribute('aria-current', k === i); });
-    $('.show').hidden = !s.do; $('.show').disabled = false; $('.show').style.display = s.do ? '' : 'none'; $('.back').disabled = !i;
+    ['.show', '.hint'].forEach(x => { $(x).disabled = false; $(x).style.display = s.do ? '' : 'none'; }); $('.back').disabled = !i;
     $('.next').textContent = i < l.steps.length - 1 ? 'Next' : after ? `Next lesson: ${after.name}` : 'Back to all lessons';
-    if (s.do) run = runLine(b, {fen: s.f, line: s.do, side, arrows: s.a, hl: s.h, anyMate: s.do.endsWith('#'), done() { pass(); say(s.ok, 'good'); $('.show').disabled = true; }});
+    if (s.do) run = runLine(b, {fen: s.f, line: s.do, side, arrows: s.a, hl: s.h, anyMate: s.do.endsWith('#'), done() { pass(); say(s.ok, 'good'); $('.show').disabled = $('.hint').disabled = true; }});
     else { b.set(s.f, {arrows: s.a, hl: s.h}); pass(); }
   };
   [...$('.dots').children].forEach((d, k) => d.onclick = () => go(k));
   $('.back').onclick = () => go(at - 1);
   $('.next').onclick = () => at < l.steps.length - 1 ? go(at + 1) : location.hash = after ? 'lesson-' + after.id : 'lessons';
-  $('.show').onclick = () => run.reveal();
+  $('.show').onclick = () => run.reveal(); $('.hint').onclick = () => run.hint();
   go(0);
 }
 
@@ -146,11 +158,11 @@ function opening(id) {
       $('.panel').innerHTML = `${m === 'trap' ? `<h3>${o.trap.name}</h3><p>${o.trap.text}</p>` : ''}<p class="msg" role="status"></p>${stepper}<div class="moves">${moveList(line)}</div>`;
       browse(b, line, n => say(m === 'learn' ? (n ? `${line.split(' ')[n - 1]}: ${o.notes[n - 1]}` : 'Press Next move to begin. The arrow keys work too.') : n ? '' : 'Step through it move by move.'));
     } else {
-      $('.panel').innerHTML = `<p class="task">Play ${sideName(m)}’s moves from memory.</p><p class="msg" role="status">${m === 'w' ? 'You start.' : 'White starts.'}</p><div class="row"><button class="btn hint" type="button">Which piece?</button><button class="btn show" type="button">Show the move</button><button class="btn again" type="button">Start again</button></div>`;
+      $('.panel').innerHTML = `<p class="task">Play ${sideName(m)}’s moves from memory.</p><p class="msg" role="status">${m === 'w' ? 'You start.' : 'White starts.'} Stuck? Press Hint up to three times.</p><div class="row"><button class="btn hint" type="button">Hint</button><button class="btn show" type="button">Show the move</button><button class="btn again" type="button">Start again</button></div>`;
       const r = runLine(b, {line: o.line, side: m, fen: new Chess().fen(),
         step: n => { const mine = (n % 2 === 1) === (m === 'w'); if (mine) say(`${o.line.split(' ')[n - 1]}: ${o.notes[n - 1]}`, 'good'); },
         done() { markDone('openings', o.id); say(`That’s the whole line as ${sideName(m)}. Now try the other side, or start again without hints.`, 'good'); }});
-      $('.hint').onclick = r.point; $('.show').onclick = r.reveal; $('.again').onclick = () => mode(m);
+      $('.hint').onclick = () => r.hint(n => `The idea: ${o.notes[n]}`); $('.show').onclick = r.reveal; $('.again').onclick = () => mode(m);
     }
   };
   $('.modes').onclick = e => { const c = e.target.closest('[data-m]'); if (c) mode(c.dataset.m); };
