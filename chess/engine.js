@@ -35,5 +35,21 @@ const Engine = {
     };
     return this.queue = this.queue.catch(() => {}).then(job);
   },
+  // Full-strength look at one position. Resolves to {cp or mate, pv}, scored for the side to move.
+  study(moves) {
+    const job = async () => {
+      await this.start();
+      return new Promise(done => {
+        let best = {cp: 0, pv: []};
+        this.onLine = l => {
+          const m = l.match(/ score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (.+)$/);
+          if (m) best = {[m[1]]: +m[2], pv: m[3].split(' ').slice(0, 8)};
+          if (l.startsWith('bestmove')) { this.onLine = null; done(best); }
+        };
+        ['setoption name UCI_LimitStrength value false', 'setoption name MultiPV value 1', `position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`, 'go depth 15 movetime 600'].forEach(c => this.worker.postMessage(c));
+      });
+    };
+    return this.queue = this.queue.catch(() => {}).then(job);
+  },
   stop() { if (this.onLine) this.worker?.postMessage('stop'); }
 };

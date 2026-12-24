@@ -68,7 +68,7 @@ function home() {
     <p>Lessons from beginner to master, openings you can practise with hints, puzzles, and the big moments from famous games.</p>
     <p class="task">Today’s puzzle: ${sideName(side)} to move. ${p.theme === 'Checkmate' ? 'Find the checkmate.' : 'Find the best move.'}</p>
     <p class="msg" role="status">Click or drag a piece to play.</p>
-    <div class="row"><a class="btn main" href="#lesson-${next.id}">${started ? 'Continue' : 'Start'}: ${next.name}</a><button class="btn hint" type="button">Hint</button><a class="btn" href="#play">Play the computer</a></div>
+    <div class="row"><a class="btn main" href="#lesson-${next.id}">${started ? 'Continue' : 'Start'}: ${next.name}</a><button class="btn hint" type="button">Hint</button><a class="btn" href="#play">Play the computer</a><a class="btn" href="#review">Review my game</a></div>
   </div></div></section>
   <section class="band tint"><div class="tally">${tally.map(([k, n, l]) => { const d = countDone(k, l); return `<a href="#${k}"><strong>${d} of ${l.length}</strong><div><i style="width:${d / l.length * 100}%"></i></div>${n} done</a>`; }).join('')}</div></section>
   <section class="band"><div class="head"><h2>Your first six lessons</h2><p class="soft">New to the game? Go in order. Each takes a few minutes.</p></div>${lessonRows(LESSONS.slice(0, 6))}<p style="margin-top:22px"><a class="btn" href="#lessons">See all ${LESSONS.length} lessons</a> <a class="btn" href="#lessons-advanced">Advanced</a> <a class="btn" href="#lessons-master">Master</a></p></section>
@@ -134,6 +134,7 @@ function browse(board, line, onPly, start = 0) {
   $('.moves').onclick = e => { const m = e.target.closest('[data-ply]'); if (m) show(+m.dataset.ply, true); };
   keys = e => { if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
   show(start);
+  return n => show(n);
 }
 
 /* ---------- Openings ---------- */
@@ -170,7 +171,7 @@ function opening(id) {
         $('.explain').innerHTML = !n ? `<p>${m === 'learn' ? 'Press Next move to begin, or try to guess each move first with a hint. The arrow keys work too.' : 'Step through it move by move. The key moves are explained.'}</p>` : m === 'learn' ? explain(n) : `<div><h3>${label(moves, n)}</h3>${note ? `<p>${note}</p>` : ''}</div>`;
         if (m === 'learn') { say(''); $('.hint').disabled = n === moves.length; }
       });
-      if (m === 'learn') $('.from').onclick = () => { newGame({start: fenAfter(o.line, at)}); location.hash = 'play'; };
+      if (m === 'learn') $('.from').onclick = () => { newGame({moves: moves.slice(0, at), you: at % 2 ? 'b' : 'w'}); location.hash = 'play'; };
       if (m === 'learn') $('.hint').onclick = () => {
         const g = new Chess(); moves.slice(0, at).forEach(x => g.move(x)); const fen = g.fen(), mv = g.move(moves[at]);
         if (++asked === 1) return say(`${sideName(mv.color)} to move. ${help.clues[at]} Press again to see it.`);
@@ -264,7 +265,7 @@ const FIRST = new Chess().fen();
 let match = null;
 try { match = JSON.parse(localStorage.getItem('chess-game')); } catch {}
 const keep = () => { try { localStorage.setItem('chess-game', JSON.stringify(match)); } catch {} };
-const newGame = o => { const start = o.start || FIRST; match = {start, moves: [], you: o.you || start.split(' ')[1], elo: match?.elo || 1200, quit: false}; keep(); };
+const newGame = o => { const start = o.start || FIRST; match = {start, moves: o.moves || [], you: o.you || start.split(' ')[1], elo: match?.elo || 1200, quit: false}; keep(); };
 let turnId = 0;
 function play() {
   if (!match?.start) newGame({you: 'w'});
@@ -275,6 +276,7 @@ function play() {
     <div class="strength"><label for="elo">Strength: <b id="elo-now"></b></label><input id="elo" type="range" min="${ENGINE_MIN}" max="${ENGINE_MAX}" step="100" value="${match.elo}"><p class="soft small">From 800 to 2800. Ratings are approximate. You can change this during a game.</p></div>
     <div class="row"><button class="btn main" type="button" data-new="w">New game as White</button><button class="btn main" type="button" data-new="b">New game as Black</button></div>
     <div class="sheet"></div>
+    <div class="row"><button class="btn review" type="button">Review this game</button></div>
   </div></div></section>`;
   const b = new Board($('.b')); let game, last, busy = false;
   const load = () => { game = new Chess(match.start); last = null; match.moves.forEach(m => last = game.move(m)); };
@@ -291,7 +293,7 @@ function play() {
     $('.sheet').innerHTML = match.moves.map((m, i) => { const t = `${w ? `<span>${n}.</span> ` : i ? '' : `<span>${n}...</span> `}${m} `; if (!w) n++; w = !w; return t; }).join('');
     $('.sheet').scrollTop = 1e6;
     $('.undo').disabled = !match.moves.some((_, i) => (i % 2 === 0) === (f[1] === match.you)) || match.quit;
-    $('.hint').disabled = !mine || busy; $('.quit').disabled = over();
+    $('.review').disabled = !match.moves.length || match.start !== FIRST; $('.hint').disabled = !mine || busy; $('.quit').disabled = over();
   };
   const strength = () => { $('#elo-now').textContent = `${match.elo}, ${RANK.find(r => match.elo < r[0])[1].toLowerCase()}`; $('#elo').setAttribute('aria-valuetext', $('#elo-now').textContent); };
   const trouble = () => { busy = false; say(location.protocol === 'file:' ? 'The computer opponent can’t run from a file opened by double-clicking. Open the site through a web address.' : 'The computer opponent didn’t load. Check your connection, then start a new game.', 'bad'); };
@@ -312,14 +314,88 @@ function play() {
     Engine.think(match.start, uci(), ENGINE_MAX).then(m => { if (id !== turnId) return; busy = false; const san = new Chess(game.fen()).move({from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4]}).san; show(false, {arrows: m.slice(0, 4), hl: m.slice(0, 2)}); say(`Try ${san}.`); }, () => { if (id === turnId) trouble(); });
   };
   $('.flip').onclick = () => { b.flip = !b.flip; b.draw(); };
+  $('.review').onclick = () => { report = {text: match.moves.join(' '), you: match.you, run: true}; location.hash = 'review'; };
   $('.quit').onclick = () => { halt(); match.quit = true; keep(); show(); next(); };
   $('#elo').oninput = e => { match.elo = +e.target.value; strength(); keep(); };
   main.querySelectorAll('[data-new]').forEach(x => x.onclick = () => { halt(); newGame({you: x.dataset.new}); b.flip = match.you === 'b'; load(); show(); next(); });
   b.flip = match.you === 'b'; load(); strength(); show(); next();
 }
 
+/* ---------- Review a game ---------- */
+const SAMPLE = 'e4,e5,nf3,nc6,bc4,nd4,nxe5,qg5,nxf7,qxg2,rf1,qxe4,be2,nf3';
+let report = null; // {text, you, moves, evals, notes}
+try { report = JSON.parse(localStorage.getItem('chess-review')); } catch {}
+const keepReport = () => { try { localStorage.setItem('chess-review', JSON.stringify(report)); } catch {} };
+function review() {
+  if (report?.evals) return reviewed();
+  report ??= {text: '', you: 'w'};
+  main.innerHTML = `<section class="band rose"><div class="head" style="margin:0"><h1>Review your game</h1><p>Paste the moves from any game. The engine checks every one, explains it, and shows what to play instead of the mistakes.</p></div></section>
+  <section class="band"><div class="side" style="max-width:760px">
+    <label for="moves-in"><b>Your moves</b> <span class="soft">in order, White first</span></label>
+    <textarea id="moves-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="e4,e5,nf3,nc6"></textarea>
+    <p class="soft small">Commas, spaces, numbers (1. e4 e5) and full game exports from chess sites all work. Capital letters don’t matter.</p>
+    <div class="row"><span>I played</span><button class="chip" type="button" data-you="w">White</button><button class="chip" type="button" data-you="b">Black</button></div>
+    <div class="row"><button class="btn main go" type="button">Review my game</button><button class="btn sample" type="button">Try an example</button></div>
+    <p class="msg" role="status"></p><div class="bar" hidden><i style="width:0"></i></div></div></section>`;
+  const box = $('#moves-in'), who = () => main.querySelectorAll('[data-you]').forEach(x => x.setAttribute('aria-pressed', x.dataset.you === report.you));
+  box.value = report.text; who();
+  box.oninput = () => { report.text = box.value; keepReport(); };
+  main.querySelectorAll('[data-you]').forEach(x => x.onclick = () => { report.you = x.dataset.you; who(); keepReport(); });
+  $('.sample').onclick = () => { box.value = report.text = SAMPLE; report.you = 'w'; who(); keepReport(); say('This is an example game, with a well-known trap in it. Press Review my game.'); };
+  const go = async () => {
+    const read = Review.parse(box.value); if (read.error) return say(read.error, 'bad');
+    const id = ++turnId, g = new Chess(), played = [], evals = [], mine = report;
+    $('.go').disabled = $('.sample').disabled = box.disabled = true; $('.bar').hidden = false; say('Loading the engine…');
+    try {
+      for (let i = 0; i <= read.moves.length; i++) {
+        if (g.game_over()) evals.push({over: g.in_checkmate() ? (g.turn() === 'w' ? 'b' : 'w') : 'draw'});
+        else { const e = await Engine.study(played), s = g.turn() === 'w' ? 1 : -1; evals.push(e.mate != null ? {mate: e.mate * s, pv: e.pv} : {cp: e.cp * s, pv: e.pv}); }
+        if (id !== turnId) return;
+        $('.bar i').style.width = `${(i + 1) / (read.moves.length + 1) * 100}%`; say(`Checking move ${Math.min(read.moves.length, i + 1)} of ${read.moves.length}…`);
+        if (i < read.moves.length) { const m = g.move(read.moves[i]); played.push(m.from + m.to + (m.promotion || '')); }
+      }
+    } catch {
+      if (id !== turnId) return;
+      $('.go').disabled = $('.sample').disabled = box.disabled = false; $('.bar').hidden = true;
+      return say(location.protocol === 'file:' ? 'The engine can’t run from a file opened by double-clicking. Open the site through a web address.' : 'The engine didn’t load. Check your connection and try again.', 'bad');
+    }
+    Object.assign(mine, {moves: read.moves, notes: read.notes, evals}); keepReport(); reviewed(); scrollTo(0, 0);
+  };
+  $('.go').onclick = go;
+  if (report.run) { delete report.run; go(); }
+}
+function reviewed() {
+  const {moves, evals, notes} = report, rows = Review.judge(moves, evals), line = moves.join(' ');
+  const total = c => Review.summary(rows, c), slips = rows.map((x, i) => ({...x, n: i + 1})).filter(x => x.bad), name = rows.map(x => x.opening).filter(Boolean).pop();
+  const ending = evals.at(-1).over;
+  const card = c => { const t = total(c); return `<div><h2>${sideName(c)}${c === report.you ? ' (you)' : ''}</h2><div class="score"><div><strong>${t.accuracy ?? '–'}${t.accuracy == null ? '' : '%'}</strong>accuracy</div><div><strong>${t.good}</strong>good moves</div><div><strong>${t.inaccuracies}</strong>inaccuracies</div><div><strong>${t.mistakes}</strong>mistakes</div><div><strong>${t.blunders}</strong>blunders</div></div></div>`; };
+  main.innerHTML = `<section class="band"><div class="play"><div class="b"></div><div class="side">
+    <h1>Your game, explained</h1>
+    ${stepper}<div class="row"><button class="btn slip" type="button">Next mistake</button><button class="btn better" type="button">Show the better move</button></div>
+    <div class="eval" role="img" aria-label="Who is ahead, described below"><span>White</span><div><i></i></div><span>Black</span></div>
+    <div class="explain" role="status"></div><div class="moves">${moveList(line)}</div>
+    <div class="row"><button class="btn other" type="button">Review another game</button></div></div></div></section>
+  <section class="band tint"><div class="two">${card(report.you)}${card(report.you === 'w' ? 'b' : 'w')}</div><p class="soft small" style="margin-top:18px">Accuracy is an estimate of how close the moves were to the engine’s choices.</p></section>
+  <section class="band"><div class="two"><div><h2>What to work on</h2><ul>${Review.tips(rows, report.you).map(x => `<li>${x}</li>`).join('')}</ul></div>
+    <div><h2>${slips.length ? 'Key mistakes' : 'No clear mistakes'}</h2><div class="rows">${[...slips].sort((a, b) => b.loss - a.loss).slice(0, 6).sort((a, b) => a.n - b.n).map(x => `<a href="#review" data-go="${x.n}"><b>${Math.ceil(x.n / 2)}${x.n % 2 ? '. ' : '...'}${x.san}</b><em></em><span>${x.kind}, ${sideName(x.side)}</span></a>`).join('') || '<p>Neither side made a move the engine objects to.</p>'}</div></div></div></section>`;
+  const b = new Board($('.b')); b.flip = report.you === 'b'; let ply = 0;
+  rows.forEach((x, i) => x.bad && $(`[data-ply="${i + 1}"]`).classList.add(x.kind));
+  const jump = browse(b, line, n => {
+    ply = n; const x = rows[n - 1], e = evals[n], v = e.over ? (e.over === 'draw' ? 0 : e.over === 'w' ? 9999 : -9999) : e.mate != null ? e.mate * 9999 : e.cp;
+    $('.eval i').style.width = `${50 + 50 * (2 / (1 + Math.exp(-0.00368 * v)) - 1)}%`;
+    $('.explain').replaceChildren(); const box = document.createElement('div'); $('.explain').append(box);
+    if (!x) box.innerHTML = `<p>Press Next move to go through the game, or Next mistake to jump to the moves that mattered. ${name ? `You played the ${name}.` : ''}</p>${(notes || []).map(() => '<p class="soft small"></p>').join('')}`, box.querySelectorAll('.small').forEach((p, i) => p.textContent = notes[i]);
+    else box.innerHTML = `<h3>${Math.ceil(n / 2)}${n % 2 ? '. ' : '...'}${x.san} <span class="verdict ${x.kind}">${x.kind}</span></h3><p>${x.text}</p><p class="soft small" style="margin-top:8px">${ending && n === moves.length ? (ending === 'draw' ? 'The game ends in a draw.' : `${sideName(ending)} wins by checkmate.`) : `${x.standing}${x.standing === x.score ? '' : ` (${x.score})`}.`}</p>`;
+    $('.better').disabled = !x?.best; $('.slip').disabled = !slips.some(s => s.n > n);
+  });
+  $('.slip').onclick = () => jump(slips.find(s => s.n > ply).n);
+  $('.better').onclick = () => { const g = new Chess(); moves.slice(0, ply - 1).forEach(m => g.move(m)); const u = rows[ply - 1].best; b.set(g.fen(), {arrows: u, hl: u.slice(0, 2)}); };
+  $('.other').onclick = () => { report = {text: '', you: report.you}; keepReport(); review(); $('#moves-in').focus(); };
+  main.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); jump(+a.dataset.go); scrollTo(0, 0); });
+}
+
 /* ---------- Pages ---------- */
-const PAGES = {home, lessons, lesson, openings, opening, puzzles: () => puzzles(), puzzle: puzzles, games, game, situation, play};
+const PAGES = {home, lessons, lesson, openings, opening, puzzles: () => puzzles(), puzzle: puzzles, games, game, situation, play, review};
 const TAB = {lesson: 'lessons', opening: 'openings', puzzle: 'puzzles', game: 'games', situation: 'games'};
 function render(stay) {
   timers.forEach(clearTimeout); timers = []; keys = null; turnId++; Engine.stop();
@@ -329,7 +405,7 @@ function render(stay) {
   if (stay !== true) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { render(); main.focus({preventScroll: true}); });
-addEventListener('keydown', e => { if (keys && !e.altKey && !e.ctrlKey && !e.metaKey && e.key.startsWith('Arrow')) keys(e); });
+addEventListener('keydown', e => { if (keys && !e.target.closest('textarea,input') && !e.altKey && !e.ctrlKey && !e.metaKey && e.key.startsWith('Arrow')) keys(e); });
 document.getElementById('skip').onclick = e => { e.preventDefault(); main.focus(); };
 render(true);
 }

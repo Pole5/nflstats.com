@@ -64,6 +64,13 @@ footer{background:var(--deep);color:#ecd3c0;padding-block:28px;font-size:15px;di
 .strength{display:grid;gap:4px}.strength b{font-size:20px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rose);cursor:pointer}
 .sheet{max-height:190px;overflow:auto;font-weight:600;line-height:1.8}.sheet span{color:var(--soft);font-weight:400}
+.rose textarea,textarea{width:100%;min-height:150px;font:600 17px/1.6 "Sofia Sans",system-ui,sans-serif;padding:14px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:light-dark(#2a1013,#f7e9d6);resize:vertical}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--rose);transition:width .2s}
+.eval{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:600;font-size:15px}.eval div{height:14px;background:#2a1013;border:1px solid var(--line);border-radius:7px;overflow:hidden}.eval i{display:block;height:100%;background:#fff3d6}
+.verdict{display:inline-block;padding:2px 10px;border-radius:4px;font-weight:700;font-size:15px;background:var(--tint)}
+.verdict.Inaccuracy,.moves .Inaccuracy::after{background:#f3c969;color:#3a0d15}.verdict.Mistake,.moves .Mistake::after{background:#e07b39;color:#2a1013}.verdict.Blunder,.moves .Blunder::after{background:#b3141f;color:#fff}
+.moves .Inaccuracy::after,.moves .Mistake::after,.moves .Blunder::after{content:"?!";margin-left:4px;padding:0 4px;border-radius:3px;font-size:13px}.moves .Mistake::after{content:"?"}.moves .Blunder::after{content:"??"}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 24px}.score strong{display:block;font:800 44px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
 .explain{display:grid;gap:14px}.explain h3{font-size:24px;margin-bottom:4px}
 .task{font-size:20px;line-height:1.4}
 .dots{display:flex;gap:6px}.dots button{all:unset;cursor:pointer;flex:1;max-width:64px;padding:16px 0}
@@ -99,5 +106,5 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rose);curso
 .tally div{height:8px;border-radius:4px;background:#0002;overflow:hidden;margin:8px 0}.tally div i{display:block;height:100%;background:var(--rose)}
 :root[data-theme=dark] .tally div i{background:var(--box)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tally div i{background:var(--box)}}
-@media(max-width:480px){nav{width:calc(100% + 16px);justify-content:space-between;margin-inline:-8px}nav a{padding:0 8px}}
+@media(max-width:480px){nav{width:calc(100% + 8px);justify-content:space-between;margin-inline:-4px}nav a{padding:0 4px;font-size:15px}}
 @media(max-width:680px){.play,.grp{grid-template-columns:minmax(0,1fr)}.board{max-width:560px;border-width:6px}.tally{grid-template-columns:repeat(2,minmax(0,1fr))}}
