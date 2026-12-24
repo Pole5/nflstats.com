@@ -68,7 +68,7 @@ function home() {
     <p>Lessons from beginner to master, openings you can practise with hints, puzzles, and the big moments from famous games.</p>
     <p class="task">Today’s puzzle: ${sideName(side)} to move. ${p.theme === 'Checkmate' ? 'Find the checkmate.' : 'Find the best move.'}</p>
     <p class="msg" role="status">Click or drag a piece to play.</p>
-    <div class="row"><a class="btn main" href="#lesson-${next.id}">${started ? 'Continue' : 'Start'}: ${next.name}</a><button class="btn hint" type="button">Hint</button></div>
+    <div class="row"><a class="btn main" href="#lesson-${next.id}">${started ? 'Continue' : 'Start'}: ${next.name}</a><button class="btn hint" type="button">Hint</button><a class="btn" href="#play">Play the computer</a></div>
   </div></div></section>
   <section class="band tint"><div class="tally">${tally.map(([k, n, l]) => { const d = countDone(k, l); return `<a href="#${k}"><strong>${d} of ${l.length}</strong><div><i style="width:${d / l.length * 100}%"></i></div>${n} done</a>`; }).join('')}</div></section>
   <section class="band"><div class="head"><h2>Your first six lessons</h2><p class="soft">New to the game? Go in order. Each takes a few minutes.</p></div>${lessonRows(LESSONS.slice(0, 6))}<p style="margin-top:22px"><a class="btn" href="#lessons">See all ${LESSONS.length} lessons</a> <a class="btn" href="#lessons-advanced">Advanced</a> <a class="btn" href="#lessons-master">Master</a></p></section>
@@ -146,8 +146,10 @@ function opening(id) {
   const o = byId(OPENINGS, id); if (!o) return openings();
   main.innerHTML = `<section class="band"><div class="play"><div class="b"></div><div class="side">
     <p><a href="#openings">All openings</a> <span class="soft">/ ${o.level}</span></p><h1>${o.name}</h1><p>${o.idea}</p>
+    <div class="ctl side"></div>
+    <div class="panel side"></div>
     <div class="row modes">${[['learn', 'Learn the line'], ['w', 'Practise as White'], ['b', 'Practise as Black'], ['trap', 'Line to know']].map(([k, t]) => `<button class="chip" type="button" data-m="${k}">${t}</button>`).join('')}</div>
-    <div class="panel side"></div></div></div></section>
+    <div class="list"></div></div></div></section>
   <section class="band tint"><div class="two"><div><h2>Plans for White</h2><ul>${o.white.map(x => `<li>${x}</li>`).join('')}</ul></div><div><h2>Plans for Black</h2><ul>${o.black.map(x => `<li>${x}</li>`).join('')}</ul></div></div></section>`;
   const b = new Board($('.b')), help = OPENING_HELP[o.id], mainMoves = o.line.split(' ');
   // "3. Bc4" or "3...Bc5", with the full explanation under it
@@ -158,7 +160,9 @@ function opening(id) {
     main.querySelectorAll('[data-m]').forEach(c => c.setAttribute('aria-pressed', c.dataset.m === m));
     if (m === 'learn' || m === 'trap') {
       const line = m === 'learn' ? o.line : o.trap.line;
-      $('.panel').innerHTML = `${m === 'trap' ? `<h3>${o.trap.name}</h3><p>${o.trap.text}</p>` : ''}<div class="explain" role="status"></div>${m === 'learn' ? '<p class="msg" role="status" style="min-height:0"></p>' : ''}${stepper}${m === 'learn' ? '<div class="row"><button class="btn hint" type="button">Hint: what comes next?</button></div>' : ''}<div class="moves">${moveList(line)}</div>`;
+      $('.ctl').innerHTML = stepper + (m === 'learn' ? '<div class="row"><button class="btn hint" type="button">Hint: what comes next?</button><button class="btn from" type="button">Play from here</button></div>' : '');
+      $('.panel').innerHTML = `${m === 'trap' ? `<h3>${o.trap.name}</h3><p>${o.trap.text}</p>` : '<p class="msg" role="status" style="min-height:0"></p>'}<div class="explain" role="status"></div>`;
+      $('.list').innerHTML = `<div class="moves">${moveList(line)}</div>`;
       const moves = line.split(' '); let at = 0, asked = 0;
       browse(b, line, n => {
         at = n; asked = 0;
@@ -166,13 +170,16 @@ function opening(id) {
         $('.explain').innerHTML = !n ? `<p>${m === 'learn' ? 'Press Next move to begin, or try to guess each move first with a hint. The arrow keys work too.' : 'Step through it move by move. The key moves are explained.'}</p>` : m === 'learn' ? explain(n) : `<div><h3>${label(moves, n)}</h3>${note ? `<p>${note}</p>` : ''}</div>`;
         if (m === 'learn') { say(''); $('.hint').disabled = n === moves.length; }
       });
+      if (m === 'learn') $('.from').onclick = () => { newGame({start: fenAfter(o.line, at)}); location.hash = 'play'; };
       if (m === 'learn') $('.hint').onclick = () => {
         const g = new Chess(); moves.slice(0, at).forEach(x => g.move(x)); const fen = g.fen(), mv = g.move(moves[at]);
         if (++asked === 1) return say(`${sideName(mv.color)} to move. ${help.clues[at]} Press again to see it.`);
         say(`It’s ${mv.san}. Press Next move to play it and see why.`); b.set(fen, {hl: mv.from, arrows: mv.from + mv.to});
       };
     } else {
-      $('.panel').innerHTML = `<p class="task">Play ${sideName(m)}’s moves from memory.</p><p class="msg" role="status">${m === 'w' ? 'You start.' : 'White starts.'} Stuck? Press Hint up to three times.</p><div class="row"><button class="btn hint" type="button">Hint</button><button class="btn show" type="button">Show the move</button><button class="btn again" type="button">Start again</button></div><div class="explain"></div>`;
+      $('.list').innerHTML = '';
+      $('.ctl').innerHTML = `<div class="row"><button class="btn hint" type="button">Hint</button><button class="btn show" type="button">Show the move</button><button class="btn again" type="button">Start again</button></div>`;
+      $('.panel').innerHTML = `<p class="task">Play ${sideName(m)}’s moves from memory.</p><p class="msg" role="status">${m === 'w' ? 'You start.' : 'White starts.'} Stuck? Press Hint up to three times.</p><div class="explain"></div>`;
       const r = runLine(b, {line: o.line, side: m, fen: new Chess().fen(), clue: n => help.clues[n],
         // Explain your move, and keep it on screen while the reply is explained below it
         step: n => { const mine = (n % 2 === 1) === (m === 'w'); $('.explain').innerHTML = (mine || n === 1 ? '' : explain(n - 1)) + explain(n); if (!mine) say('Your move.'); },
@@ -251,11 +258,71 @@ function game(id) {
   mode(0);
 }
 
+/* ---------- Play the computer ---------- */
+const RANK = [[1000, 'Beginner'], [1300, 'Casual player'], [1600, 'Club player'], [1900, 'Strong club player'], [2200, 'Expert'], [2400, 'Master'], [2600, 'Grandmaster'], [9999, 'Elite grandmaster']];
+const FIRST = new Chess().fen();
+let match = null;
+try { match = JSON.parse(localStorage.getItem('chess-game')); } catch {}
+const keep = () => { try { localStorage.setItem('chess-game', JSON.stringify(match)); } catch {} };
+const newGame = o => { const start = o.start || FIRST; match = {start, moves: [], you: o.you || start.split(' ')[1], elo: match?.elo || 1200, quit: false}; keep(); };
+let turnId = 0;
+function play() {
+  if (!match?.start) newGame({you: 'w'});
+  main.innerHTML = `<section class="band"><div class="play"><div class="b"></div><div class="side">
+    <h1>Play the computer</h1>
+    <p class="msg" role="status"></p>
+    <div class="row"><button class="btn undo" type="button">Take back</button><button class="btn hint" type="button">Hint</button><button class="btn flip" type="button">Flip board</button><button class="btn quit" type="button">Resign</button></div>
+    <div class="strength"><label for="elo">Strength: <b id="elo-now"></b></label><input id="elo" type="range" min="${ENGINE_MIN}" max="${ENGINE_MAX}" step="100" value="${match.elo}"><p class="soft small">From 800 to 2800. Ratings are approximate. You can change this during a game.</p></div>
+    <div class="row"><button class="btn main" type="button" data-new="w">New game as White</button><button class="btn main" type="button" data-new="b">New game as Black</button></div>
+    <div class="sheet"></div>
+  </div></div></section>`;
+  const b = new Board($('.b')); let game, last, busy = false;
+  const load = () => { game = new Chess(match.start); last = null; match.moves.forEach(m => last = game.move(m)); };
+  const uci = () => game.history({verbose: true}).map(m => m.from + m.to + (m.promotion || ''));
+  const over = () => match.quit || game.game_over();
+  const result = () => match.quit ? 'You resigned. Start a new game when you’re ready.'
+    : game.in_checkmate() ? (game.turn() === match.you ? 'Checkmate. The computer wins this one.' : 'Checkmate. You win!')
+    : game.in_stalemate() ? 'Stalemate. The game is a draw.' : game.insufficient_material() ? 'Draw. Neither side has enough pieces left to mate.'
+    : game.in_threefold_repetition() ? 'Draw. The same position came up three times.' : 'Draw. Fifty moves without a capture or a pawn move.';
+  const show = (animate, extra = {}) => {
+    const mine = !over() && game.turn() === match.you;
+    b.set(game.fen(), {side: mine ? match.you : null, last, animate, ...extra});
+    const f = match.start.split(' '); let n = +f[5], w = f[1] === 'w';
+    $('.sheet').innerHTML = match.moves.map((m, i) => { const t = `${w ? `<span>${n}.</span> ` : i ? '' : `<span>${n}...</span> `}${m} `; if (!w) n++; w = !w; return t; }).join('');
+    $('.sheet').scrollTop = 1e6;
+    $('.undo').disabled = !match.moves.some((_, i) => (i % 2 === 0) === (f[1] === match.you)) || match.quit;
+    $('.hint').disabled = !mine || busy; $('.quit').disabled = over();
+  };
+  const strength = () => { $('#elo-now').textContent = `${match.elo}, ${RANK.find(r => match.elo < r[0])[1].toLowerCase()}`; $('#elo').setAttribute('aria-valuetext', $('#elo-now').textContent); };
+  const trouble = () => { busy = false; say(location.protocol === 'file:' ? 'The computer opponent can’t run from a file opened by double-clicking. Open the site through a web address.' : 'The computer opponent didn’t load. Check your connection, then start a new game.', 'bad'); };
+  const next = () => {
+    if (over()) return say(result(), 'good');
+    if (game.turn() === match.you) return say(game.in_check() ? 'You’re in check. Your move.' : `Your move, as ${sideName(match.you)}.`);
+    const id = ++turnId, from = Date.now(); say(Engine.worker ? 'The computer is thinking…' : 'Loading the computer opponent…');
+    Engine.think(match.start, uci(), match.elo).then(m => {
+      if (id !== turnId) return;
+      later(() => { if (id !== turnId) return; last = game.move({from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4]}); match.moves.push(last.san); keep(); show(true); next(); }, Math.max(0, 450 - Date.now() + from));
+    }, () => { if (id === turnId) trouble(); });
+  };
+  const halt = () => { turnId++; busy = false; Engine.stop(); };
+  b.onMove = san => { halt(); last = game.move(san); match.moves.push(san); keep(); show(true); next(); };
+  $('.undo').onclick = () => { halt(); do match.moves.pop(); while (match.moves.length && (match.moves.length % 2 === 0) !== (match.start.split(' ')[1] === match.you)); keep(); load(); show(); next(); };
+  $('.hint').onclick = () => {
+    const id = ++turnId; busy = true; $('.hint').disabled = true; say('Looking for a good move…');
+    Engine.think(match.start, uci(), ENGINE_MAX).then(m => { if (id !== turnId) return; busy = false; const san = new Chess(game.fen()).move({from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4]}).san; show(false, {arrows: m.slice(0, 4), hl: m.slice(0, 2)}); say(`Try ${san}.`); }, () => { if (id === turnId) trouble(); });
+  };
+  $('.flip').onclick = () => { b.flip = !b.flip; b.draw(); };
+  $('.quit').onclick = () => { halt(); match.quit = true; keep(); show(); next(); };
+  $('#elo').oninput = e => { match.elo = +e.target.value; strength(); keep(); };
+  main.querySelectorAll('[data-new]').forEach(x => x.onclick = () => { halt(); newGame({you: x.dataset.new}); b.flip = match.you === 'b'; load(); show(); next(); });
+  b.flip = match.you === 'b'; load(); strength(); show(); next();
+}
+
 /* ---------- Pages ---------- */
-const PAGES = {home, lessons, lesson, openings, opening, puzzles: () => puzzles(), puzzle: puzzles, games, game, situation};
+const PAGES = {home, lessons, lesson, openings, opening, puzzles: () => puzzles(), puzzle: puzzles, games, game, situation, play};
 const TAB = {lesson: 'lessons', opening: 'openings', puzzle: 'puzzles', game: 'games', situation: 'games'};
 function render(stay) {
-  timers.forEach(clearTimeout); timers = []; keys = null;
+  timers.forEach(clearTimeout); timers = []; keys = null; turnId++; Engine.stop();
   const h = location.hash.slice(1), cut = h.indexOf('-'), page = cut < 0 ? h : h.slice(0, cut), known = Object.hasOwn(PAGES, page) ? page : 'home';
   PAGES[known](cut < 0 ? undefined : h.slice(cut + 1));
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (TAB[known] || known)));

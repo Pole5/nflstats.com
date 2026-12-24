@@ -61,6 +61,9 @@ footer{background:var(--deep);color:#ecd3c0;padding-block:28px;font-size:15px;di
 .chip{border-width:1px;border-color:var(--line);padding:8px 14px}
 .chip[aria-pressed=true]{background:var(--rose);color:#fdf0dc;border-color:var(--rose)}
 .msg{min-height:3em;font-weight:600}.msg.good{color:var(--good)}.msg.bad{color:var(--bad)}
+.strength{display:grid;gap:4px}.strength b{font-size:20px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rose);cursor:pointer}
+.sheet{max-height:190px;overflow:auto;font-weight:600;line-height:1.8}.sheet span{color:var(--soft);font-weight:400}
 .explain{display:grid;gap:14px}.explain h3{font-size:24px;margin-bottom:4px}
 .task{font-size:20px;line-height:1.4}
 .dots{display:flex;gap:6px}.dots button{all:unset;cursor:pointer;flex:1;max-width:64px;padding:16px 0}
@@ -96,4 +99,5 @@ footer{background:var(--deep);color:#ecd3c0;padding-block:28px;font-size:15px;di
 .tally div{height:8px;border-radius:4px;background:#0002;overflow:hidden;margin:8px 0}.tally div i{display:block;height:100%;background:var(--rose)}
 :root[data-theme=dark] .tally div i{background:var(--box)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tally div i{background:var(--box)}}
+@media(max-width:480px){nav{width:calc(100% + 16px);justify-content:space-between;margin-inline:-8px}nav a{padding:0 8px}}
 @media(max-width:680px){.play,.grp{grid-template-columns:minmax(0,1fr)}.board{max-width:560px;border-width:6px}.tally{grid-template-columns:repeat(2,minmax(0,1fr))}}
