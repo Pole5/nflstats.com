@@ -327,8 +327,9 @@ let report = null; // {text, you, moves, evals, notes}
 try { report = JSON.parse(localStorage.getItem('chess-review')); } catch {}
 const keepReport = () => { try { localStorage.setItem('chess-review', JSON.stringify(report)); } catch {} };
 let account = null; // {name, months, games, seen}: the Chess.com list, kept while the site is open
-let accountName = '';
-try { accountName = localStorage.getItem('chess-com-name') || ''; } catch {}
+const MY_CHESS_COM = 'coolguy57598'; // filled in until someone looks up another name
+let accountName = MY_CHESS_COM;
+try { accountName = localStorage.getItem('chess-com-name') || MY_CHESS_COM; } catch {}
 function review() {
   if (report?.evals) return reviewed();
   report ??= {text: '', you: 'w'};
